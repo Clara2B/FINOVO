@@ -60,7 +60,7 @@ app.post("/api/migrate/reset-rosa-allure", async (req, res) => {
   const bcrypt = require("bcryptjs");
   const pool   = require("./db/pool");
   try {
-    const hash = await bcrypt.hash("RosaAllure2026", 10);
+    const hash = await bcrypt.hash("ro1234", 10);
     const r = await pool.query(
       "UPDATE empresas SET senha_hash = $1 WHERE LOWER(nome) = 'rosa allure' RETURNING nome",
       [hash]
