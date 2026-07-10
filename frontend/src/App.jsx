@@ -109,6 +109,8 @@ const Icon = ({ name, size = 18, color = "currentColor" }) => {
     dashboard: <svg width={size} height={size} fill="none" stroke={color} strokeWidth="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>,
     cashflow:  <svg width={size} height={size} fill="none" stroke={color} strokeWidth="2" viewBox="0 0 24 24"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>,
     bills:     <svg width={size} height={size} fill="none" stroke={color} strokeWidth="2" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="9" y1="13" x2="15" y2="13"/><line x1="9" y1="17" x2="15" y2="17"/></svg>,
+    payables:  <svg width={size} height={size} fill="none" stroke={color} strokeWidth="2" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="11" x2="12" y2="17"/><polyline points="9 14 12 17 15 14"/></svg>,
+    receivables:<svg width={size} height={size} fill="none" stroke={color} strokeWidth="2" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="17" x2="12" y2="11"/><polyline points="9 14 12 11 15 14"/></svg>,
     accounts:  <svg width={size} height={size} fill="none" stroke={color} strokeWidth="2" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>,
     contacts:  <svg width={size} height={size} fill="none" stroke={color} strokeWidth="2" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>,
     import:    <svg width={size} height={size} fill="none" stroke={color} strokeWidth="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>,
@@ -311,7 +313,7 @@ const RecurrenceEditModal = ({ tx, onChoice, onClose }) => {
 };
 
 //  TRANSACTION FORM
-const TxForm = ({ initial, accounts, contacts, onSave, onClose }) => {
+const TxForm = ({ initial, accounts, contacts, onSave, onClose, lockedType }) => {
   const aCE = () => [...DEFAULT_CATS_EXPENSE, ...(window.__userCats?.expense||[])];
   const aCI = () => [...DEFAULT_CATS_INCOME,  ...(window.__userCats?.income ||[])];
   const blank = { id:uid(), desc:"", amount:"", type:"expense", category:aCE()[0]||"Outros",
@@ -361,16 +363,18 @@ const TxForm = ({ initial, accounts, contacts, onSave, onClose }) => {
 
   return (
     <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:14 }}>
-      <div style={{ gridColumn:"span 2", display:"flex", gap:0, background:"#f1f3f9", borderRadius:10, padding:4 }}>
-        {[["expense","↓  Despesa"],["income","↑  Receita"],["transfer","⇄  Transferência"]].map(([t,label]) => (
-          <button key={t} onClick={()=>{ set("type",t); if(t!=="transfer") set("category", t==="income"?aCI()[0]:aCE()[0]); else set("category","Transferência"); }}
-            style={{ flex:1, padding:"8px 0", borderRadius:7, border:"none", fontFamily:"inherit", fontWeight:700, fontSize:13, cursor:"pointer", transition:"all .15s",
-              background: form.type===t?(t==="income"?C.green:t==="expense"?C.red:"#6c63ff"):"transparent",
-              color: form.type===t?"#fff":C.muted }}>
-            {label}
-          </button>
-        ))}
-      </div>
+      {!lockedType && (
+        <div style={{ gridColumn:"span 2", display:"flex", gap:0, background:"#f1f3f9", borderRadius:10, padding:4 }}>
+          {[["expense","↓  Despesa"],["income","↑  Receita"],["transfer","⇄  Transferência"]].map(([t,label]) => (
+            <button key={t} onClick={()=>{ set("type",t); if(t!=="transfer") set("category", t==="income"?aCI()[0]:aCE()[0]); else set("category","Transferência"); }}
+              style={{ flex:1, padding:"8px 0", borderRadius:7, border:"none", fontFamily:"inherit", fontWeight:700, fontSize:13, cursor:"pointer", transition:"all .15s",
+                background: form.type===t?(t==="income"?C.green:t==="expense"?C.red:"#6c63ff"):"transparent",
+                color: form.type===t?"#fff":C.muted }}>
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
       {form.type==="transfer" && (
         <div style={{ gridColumn:"span 2", background:"#f0eeff", borderRadius:10, padding:"10px 14px", fontSize:13, color:"#5b50cc", fontWeight:600 }}>
           ⇄ Transferências entre suas contas não afetam o saldo total (receitas − despesas).
@@ -1033,8 +1037,8 @@ const exportAllToExcel = (txs, accounts, contacts, costCenters, year) => {
   exportToExcel(list, accounts, contacts, costCenters, `finovo_${year}_completo`);
 };
 //  BILLS (Contas a pagar/receber)
-const Bills = ({ txs, accounts, contacts, costCenters, onAdd, onEdit, onDelete, onMarkPaid, onBulkEdit, onDuplicate }) => {
-  const [tab, setTab]         = useState("expense");
+const Bills = ({ txs, accounts, contacts, costCenters, onAdd, onEdit, onDelete, onMarkPaid, onBulkEdit, onDuplicate, typeFilter }) => {
+  const [tab, setTab]         = useState(typeFilter || "expense");
   const [search, setSearch]   = useState("");
   const [statusF, setStatusF] = useState("all");
   const [monthF, setMonthF]   = useState(CUR_MONTH);
@@ -1045,9 +1049,10 @@ const Bills = ({ txs, accounts, contacts, costCenters, onAdd, onEdit, onDelete, 
   const [catF, setCatF] = useState("all");
   const [accF, setAccF] = useState("all");
   CATS_EXPENSE = getCatsExpense(); CATS_INCOME = getCatsIncome();
+  const activeType = typeFilter || tab;
 
   const list = txs.filter(t =>
-    t.type===tab &&
+    t.type===activeType &&
     (statusF==="all"  || t.status===statusF) &&
     (monthF==="all"   || getMonth(t.date)===monthF) &&
     (ccF==="all"      || t.costCenterId===ccF) &&
@@ -1080,33 +1085,35 @@ const Bills = ({ txs, accounts, contacts, costCenters, onAdd, onEdit, onDelete, 
     setBulkModal(false);
   };
 
-  const cats = tab==="income" ? getCatsIncome() : getCatsExpense();
+  const cats = activeType==="income" ? getCatsIncome() : getCatsExpense();
   const si = {background:"#f5f7fb",border:`1px solid ${C.border}`,borderRadius:8,color:C.text,
     fontFamily:"inherit",fontSize:13,padding:"8px 10px",outline:"none",width:"100%"};
 
   return (
     <div style={{display:"flex",flexDirection:"column",gap:16}}>
       <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",flexWrap:"wrap",gap:12}}>
-        <h2 style={{fontSize:22,fontWeight:800}}>Contas a {tab==="expense"?"Pagar":"Receber"}</h2>
+        <h2 style={{fontSize:22,fontWeight:800}}>Contas a {activeType==="expense"?"Pagar":"Receber"}</h2>
         <div style={{display:"flex",gap:8}}>
-          <Btn variant="ghost" icon="copy" onClick={()=>exportToExcel(list,accounts,contacts,costCenters,`finovo_${tab}_${monthF}`)} small>Excel</Btn>
-          <Btn variant="ghost" icon="upload" onClick={()=>exportToCsv(list,accounts,contacts,costCenters,`finovo_${tab}_${monthF}`)} small>CSV</Btn>
-          <Btn variant="primary" icon="plus" onClick={onAdd}>Novo Lançamento</Btn>
+          <Btn variant="ghost" icon="copy" onClick={()=>exportToExcel(list,accounts,contacts,costCenters,`finovo_${activeType}_${monthF}`)} small>Excel</Btn>
+          <Btn variant="ghost" icon="upload" onClick={()=>exportToCsv(list,accounts,contacts,costCenters,`finovo_${activeType}_${monthF}`)} small>CSV</Btn>
+          <Btn variant="primary" icon="plus" onClick={onAdd}>{activeType==="expense"?"Nova Despesa":"Nova Receita"}</Btn>
         </div>
       </div>
 
-      <div style={{display:"flex",gap:0,background:"#f1f3f9",borderRadius:10,padding:4,width:"fit-content"}}>
-        {["expense","income"].map(t=>(
-          <button key={t} onClick={()=>setTab(t)} style={{padding:"8px 24px",borderRadius:7,border:"none",
-            fontFamily:"inherit",fontWeight:700,fontSize:13,cursor:"pointer",transition:"all .15s",
-            background:tab===t?C.primary:"transparent",color:tab===t?"#fff":C.muted}}>
-            {t==="expense"?"↓ A Pagar":"↑ A Receber"}
-          </button>
-        ))}
-      </div>
+      {!typeFilter && (
+        <div style={{display:"flex",gap:0,background:"#f1f3f9",borderRadius:10,padding:4,width:"fit-content"}}>
+          {["expense","income"].map(t=>(
+            <button key={t} onClick={()=>setTab(t)} style={{padding:"8px 24px",borderRadius:7,border:"none",
+              fontFamily:"inherit",fontWeight:700,fontSize:13,cursor:"pointer",transition:"all .15s",
+              background:tab===t?C.primary:"transparent",color:tab===t?"#fff":C.muted}}>
+              {t==="expense"?"↓ A Pagar":"↑ A Receber"}
+            </button>
+          ))}
+        </div>
+      )}
 
       <div style={{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:10}}>
-        {[["Total",total,C.primary,C.primaryLight],["Pago/Recebido",paid,C.green,C.greenLight],["Pendente",pending,C.yellow,C.yellowLight]].map(([l,v,c,cl])=>(
+        {[[activeType==="income"?"Total a Receber":"Total a Pagar",total,C.primary,C.primaryLight],[activeType==="income"?"Recebido":"Pago",paid,C.green,C.greenLight],["Pendente",pending,C.yellow,C.yellowLight]].map(([l,v,c,cl])=>(
           <div key={l} style={{background:cl,borderRadius:10,padding:"12px 16px"}}>
             <div style={{fontSize:11,fontWeight:600,color:c,letterSpacing:"0.07em",textTransform:"uppercase"}}>{l}</div>
             <div style={{fontSize:18,fontWeight:800,color:c,marginTop:4}}>{fmt(v)}</div>
@@ -1135,7 +1142,7 @@ const Bills = ({ txs, accounts, contacts, costCenters, onAdd, onEdit, onDelete, 
           </select>
           <select value={catF} onChange={e=>setCatF(e.target.value)} style={{...si,width:140,padding:"7px 11px",fontSize:13}}>
             <option value="all">Categoria</option>
-            {(tab==="income"?getCatsIncome():getCatsExpense()).map(c=><option key={c}>{c}</option>)}
+            {(activeType==="income"?getCatsIncome():getCatsExpense()).map(c=><option key={c}>{c}</option>)}
           </select>
           <select value={accF} onChange={e=>setAccF(e.target.value)} style={{...si,width:150,padding:"7px 11px",fontSize:13}}>
             <option value="all">Conta bancária</option>
@@ -3732,7 +3739,8 @@ const AdminPage = ({ currentUserId }) => {
 //  SIDEBAR
 const NAV = [
   { id:"dashboard",    label:"Dashboard",       icon:"dashboard"  },
-  { id:"bills",        label:"Lançamentos",     icon:"bills"      },
+  { id:"payables",     label:"Contas a Pagar",  icon:"payables"   },
+  { id:"receivables",  label:"Contas a Receber",icon:"receivables"},
   { id:"cashflow",     label:"Fluxo de Caixa",  icon:"cashflow"   },
   { id:"costcenters",  label:"Centros de Custo",icon:"tag"        },
   { id:"categories",   label:"Categorias",      icon:"tag"        },
@@ -4212,11 +4220,11 @@ export default function App() {
         <div style={{ background:C.surface, borderBottom:`1px solid ${C.border}`, padding:"10px 28px", display:"flex", alignItems:"center", justifyContent:"space-between", position:"sticky", top:0, zIndex:50, boxShadow:"0 1px 8px rgba(15,30,61,.06)" }}>
           <div style={{ display:"flex", alignItems:"center", gap:8 }}>
             <div style={{ width:3, height:20, background:C.orange, borderRadius:2 }} />
-            <span style={{ fontSize:14, color:C.text, fontWeight:700, letterSpacing:"0.01em" }}>{NAV.find(n=>n.id===page)?.label}</span>
+            <span style={{ fontSize:14, color:C.text, fontWeight:700, letterSpacing:"0.01em" }}>{NAV.find(n=>n.id===page)?.label || (page==="admin"?"Administração":"")}</span>
           </div>
           <div style={{ display:"flex", alignItems:"center", gap:10 }}>
             {(overdueCount+pendingCount)>0 && (
-              <div style={{ display:"flex", alignItems:"center", gap:6, background:C.redLight, borderRadius:8, padding:"5px 12px", cursor:"pointer", border:`1px solid ${C.red}33` }} onClick={()=>setPage("bills")}>
+              <div style={{ display:"flex", alignItems:"center", gap:6, background:C.redLight, borderRadius:8, padding:"5px 12px", cursor:"pointer", border:`1px solid ${C.red}33` }} onClick={()=>setPage("payables")}>
                 <Icon name="bell" size={13} color={C.red} />
                 <span style={{ fontSize:11, fontWeight:700, color:C.red }}>{overdueCount} vencidas · {pendingCount} pendentes</span>
               </div>
@@ -4240,7 +4248,7 @@ export default function App() {
               </div>
             )}
 
-            <Btn variant="primary" small icon="plus" onClick={()=>setModal({type:"new"})}>Novo</Btn>
+            <Btn variant="primary" small icon="plus" onClick={()=>setModal({type:"new",tx:page==="payables"?{type:"expense"}:page==="receivables"?{type:"income"}:undefined})}>Novo</Btn>
             <div style={{ position:"relative" }}>
               <div
                 title={`${user?.name||""} · ${user?.organizationName||""} (clique para sair)`}
@@ -4255,7 +4263,8 @@ export default function App() {
         {/* Page content */}
         <main style={{ flex:1, padding:"28px 32px", maxWidth:1200, width:"100%", margin:"0 auto" }}>
           {page==="dashboard"   && <Dashboard txs={txs} accounts={accounts} contacts={contacts} costCenters={costCenters} onNew={()=>setModal({type:"new"})} />}
-          {page==="bills"       && <Bills txs={txs} accounts={accounts} contacts={contacts} costCenters={costCenters} onAdd={()=>setModal({type:"new"})} onEdit={handleEdit} onDelete={deleteTx} onMarkPaid={markPaid} onBulkEdit={bulkEditTxs} onDuplicate={duplicateTx} />}
+          {page==="payables"    && <Bills txs={txs} accounts={accounts} contacts={contacts} costCenters={costCenters} onAdd={()=>setModal({type:"new",tx:{type:"expense"}})} onEdit={handleEdit} onDelete={deleteTx} onMarkPaid={markPaid} onBulkEdit={bulkEditTxs} onDuplicate={duplicateTx} typeFilter="expense" />}
+          {page==="receivables" && <Bills txs={txs} accounts={accounts} contacts={contacts} costCenters={costCenters} onAdd={()=>setModal({type:"new",tx:{type:"income"}})} onEdit={handleEdit} onDelete={deleteTx} onMarkPaid={markPaid} onBulkEdit={bulkEditTxs} onDuplicate={duplicateTx} typeFilter="income" />}
           {page==="cashflow"    && <Cashflow txs={txs} />}
           {page==="accounts"    && <Accounts accounts={accounts} txs={txs} onAdd={saveAccount} onEdit={a=>saveAccount(a)} onDelete={deleteAccount} />}
           {page==="costcenters" && <CostCentersPage costCenters={costCenters} setCostCenters={setCostCentersApi} txs={txs} />}
@@ -4269,8 +4278,8 @@ export default function App() {
 
       {/* Modal de transação */}
       {modal && (
-        <Modal title={modal.type==="new"?"Nova Transação":"Editar Transação"} onClose={()=>setModal(null)} width={580}>
-          <TxForm initial={modal.tx} accounts={accounts} contacts={contacts} onSave={saveTx} onClose={()=>setModal(null)} />
+        <Modal title={modal.type==="new"?(modal.tx?.type==="expense"?"Nova Despesa":modal.tx?.type==="income"?"Nova Receita":"Nova Transação"):"Editar Transação"} onClose={()=>setModal(null)} width={580}>
+          <TxForm initial={modal.tx} lockedType={modal.type==="new"?modal.tx?.type:undefined} accounts={accounts} contacts={contacts} onSave={saveTx} onClose={()=>setModal(null)} />
         </Modal>
       )}
 

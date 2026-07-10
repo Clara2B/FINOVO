@@ -29,68 +29,6 @@ app.use("/api/categories", categoriesRoutes);
 app.use("/api/notifications", notificationsRoutes);
 app.use("/api/admin",         adminRoutes);
 
-// Rota temporária — reset senha usuário claracg008 (remover após usar)
-app.post("/api/migrate/reset-user-clara", async (req, res) => {
-  if (req.headers["x-migrate-secret"] !== "finovo-migrate-2026") {
-    return res.status(401).json({ error: "Não autorizado" });
-  }
-  const bcrypt = require("bcryptjs");
-  const pool   = require("./db/pool");
-  try {
-    const hash = await bcrypt.hash("Clara2026!", 10);
-    const r = await pool.query(
-      `UPDATE usuarios SET senha_hash = $1
-       WHERE LOWER(email) = 'claracg008@gmail.com'
-         AND empresa_id = (SELECT id FROM empresas WHERE LOWER(nome) = 'rosa allure')
-       RETURNING email, nome`,
-      [hash]
-    );
-    if (r.rowCount === 0) return res.status(404).json({ error: "Usuário não encontrado na Rosa Allure." });
-    res.json({ ok: true, usuario: r.rows[0], msg: "Senha redefinida para: Clara2026!" });
-  } catch(e) {
-    res.status(500).json({ error: e.message });
-  }
-});
-
-// Rota temporária — reset senha Rosa Allure (remover após usar)
-app.post("/api/migrate/reset-rosa-allure", async (req, res) => {
-  if (req.headers["x-migrate-secret"] !== "finovo-migrate-2026") {
-    return res.status(401).json({ error: "Não autorizado" });
-  }
-  const bcrypt = require("bcryptjs");
-  const pool   = require("./db/pool");
-  try {
-    const hash = await bcrypt.hash("ro1234", 10);
-    const r = await pool.query(
-      "UPDATE empresas SET senha_hash = $1 WHERE LOWER(nome) = 'rosa allure' RETURNING nome",
-      [hash]
-    );
-    if (r.rowCount === 0) return res.status(404).json({ error: "Empresa não encontrada." });
-    res.json({ ok: true, empresa: r.rows[0].nome, msg: "Senha redefinida para: RosaAllure2026" });
-  } catch(e) {
-    res.status(500).json({ error: e.message });
-  }
-});
-
-// Rota de migração única — remover após executar
-app.post("/api/migrate/email-unique", async (req, res) => {
-  if (req.headers["x-migrate-secret"] !== "finovo-migrate-2026") {
-    return res.status(401).json({ error: "Não autorizado" });
-  }
-  const pool = require("./db/pool");
-  const client = await pool.connect();
-  try {
-    await client.query("ALTER TABLE users DROP CONSTRAINT IF EXISTS users_email_key");
-    await client.query("ALTER TABLE users DROP CONSTRAINT IF EXISTS users_org_email_unique");
-    await client.query("ALTER TABLE users ADD CONSTRAINT users_org_email_unique UNIQUE (organization_id, email)");
-    client.release();
-    res.json({ ok: true, msg: "Migração concluída." });
-  } catch(e) {
-    client.release();
-    res.status(500).json({ error: e.message });
-  }
-});
-
 // Handler genérico de erro (fallback)
 app.use((err, req, res, next) => {
   console.error("Erro não tratado:", err);
