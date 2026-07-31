@@ -58,6 +58,29 @@ router.patch("/company", async (req, res) => {
   }
 });
 
+// ── DELETE /api/admin/company — apaga a empresa e todos os dados vinculados ─
+router.delete("/company", async (req, res) => {
+  const { confirmacao } = req.body;
+  if (confirmacao !== "APAGAR") {
+    return res.status(400).json({ error: 'Confirmação inválida. Envie confirmacao: "APAGAR".' });
+  }
+
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    await client.query("DELETE FROM organizations WHERE id = $1::UUID", [req.user.organizationId]);
+    const { rows } = await client.query("DELETE FROM empresas WHERE id = $1 RETURNING id", [req.user.organizationId]);
+    if (!rows[0]) { await client.query("ROLLBACK"); return res.status(404).json({ error: "Empresa não encontrada." }); }
+    await client.query("COMMIT");
+    res.json({ ok: true });
+  } catch (e) {
+    await client.query("ROLLBACK");
+    res.status(500).json({ error: e.message });
+  } finally {
+    client.release();
+  }
+});
+
 // ── GET /api/admin/users — lista todos os usuários da empresa ──────────────
 router.get("/users", async (req, res) => {
   try {

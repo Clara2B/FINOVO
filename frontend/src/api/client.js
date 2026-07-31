@@ -110,6 +110,7 @@ export const api = {
   adminCreateUser:  (u)         => request("/admin/users", { method:"POST", body: JSON.stringify(u) }),
   adminUpdateUser:  (id, u)     => request(`/admin/users/${id}`, { method:"PATCH", body: JSON.stringify(u) }),
   adminDeleteUser:  (id)        => request(`/admin/users/${id}`, { method:"DELETE" }),
+  deleteCompany:    ()          => request("/admin/company", { method:"DELETE", body: JSON.stringify({ confirmacao: "APAGAR" }) }),
   // ── Push Notifications ────────────────────────────────────────────────
   getVapidPublicKey: () => request("/notifications/vapid-public-key"),
   subscribePush: (subscription) => request("/notifications/subscribe", { method: "POST", body: JSON.stringify({ subscription }) }),

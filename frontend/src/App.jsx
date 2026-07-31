@@ -3526,6 +3526,7 @@ const CostCentersPage = ({ costCenters, setCostCenters, txs }) => {
 //  ADMIN PAGE — acessível apenas para claracg008@gmail.com
 const TIPO_LABEL = { dono:"Dono", usuario:"Usuário" };
 const AdminPage = ({ currentUserId }) => {
+  const { logout }     = useAuth();
   const [company,      setCompany]      = useState(null);
   const [nomeEdit,     setNomeEdit]     = useState("");
   const [savingName,   setSavingName]   = useState(false);
@@ -3538,6 +3539,8 @@ const AdminPage = ({ currentUserId }) => {
   const [loading,      setLoading]      = useState(true);
   const [toast,        setToast2]       = useState(null);
   const [showPwd,      setShowPwd]      = useState(false);
+  const [confirmText,  setConfirmText]  = useState("");
+  const [deleting,     setDeleting]     = useState(false);
 
   const showMsg = (msg, ok=true) => { setToast2({msg,ok}); setTimeout(()=>setToast2(null),3000); };
 
@@ -3599,6 +3602,16 @@ const AdminPage = ({ currentUserId }) => {
       setUsers(p=>p.filter(x=>x.id!==u.id));
       showMsg("Usuário removido.");
     } catch(e){ showMsg(e.message||"Erro",false); }
+  };
+
+  const deleteCompany = async () => {
+    if (confirmText !== "APAGAR") return;
+    if (!confirm("Esta ação é irreversível e vai apagar a empresa, todos os usuários e todos os dados financeiros. Confirma?")) return;
+    setDeleting(true);
+    try {
+      await api.deleteCompany();
+      logout();
+    } catch(e) { showMsg(e.message||"Erro ao apagar empresa",false); setDeleting(false); }
   };
 
   if (loading) return <p style={{color:C.muted,padding:20}}>Carregando...</p>;
@@ -3678,6 +3691,24 @@ const AdminPage = ({ currentUserId }) => {
               </div>
             </div>
           ))}
+        </div>
+      </Card>
+
+      {/* Zona de perigo */}
+      <Card style={{ border:`1px solid ${C.red}` }}>
+        <h3 style={{ fontSize:15, fontWeight:700, marginBottom:6, color:C.red }}>Zona de Perigo</h3>
+        <p style={{ fontSize:12, color:C.muted, marginBottom:14 }}>
+          Apagar a empresa remove permanentemente todos os usuários, contas, contatos, centros de custo, categorias e lançamentos financeiros vinculados a ela. Esta ação não pode ser desfeita.
+        </p>
+        <div style={{ display:"flex", gap:10, flexWrap:"wrap", alignItems:"center" }}>
+          <input
+            value={confirmText} onChange={e=>setConfirmText(e.target.value)}
+            placeholder='Digite "APAGAR" para confirmar'
+            style={{ flex:1, minWidth:220, border:`1px solid ${C.border}`, borderRadius:8, padding:"9px 12px", fontSize:14, fontFamily:"inherit", outline:"none" }}
+          />
+          <Btn variant="danger" icon="trash" onClick={deleteCompany} disabled={confirmText!=="APAGAR"||deleting}>
+            {deleting?"Apagando...":"Apagar empresa"}
+          </Btn>
         </div>
       </Card>
 
